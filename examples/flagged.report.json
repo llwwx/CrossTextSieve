@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "ok": false,
+  "summary": {
+    "left": 1,
+    "right": 2,
+    "pairs_flagged": 2,
+    "exact_normalized": 1
+  },
+  "details": {
+    "matches": [
+      {
+        "left": "a",
+        "right": "b",
+        "similarity": 1.0,
+        "exact_normalized": true
+      },
+      {
+        "left": "a",
+        "right": "c",
+        "similarity": 0.5,
+        "exact_normalized": false
+      }
+    ],
+    "details_truncated": false
+  }
+}

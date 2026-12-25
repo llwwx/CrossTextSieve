@@ -1,0 +1,15 @@
+{
+  "left": [
+    {
+      "id": "a",
+      "text": "blue sky above"
+    }
+  ],
+  "right": [
+    {
+      "id": "b",
+      "text": "green grass below"
+    }
+  ],
+  "threshold": 0.5
+}

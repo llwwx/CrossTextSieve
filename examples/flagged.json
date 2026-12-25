@@ -1,0 +1,19 @@
+{
+  "left": [
+    {
+      "id": "a",
+      "text": "Ａ blue sky above"
+    }
+  ],
+  "right": [
+    {
+      "id": "b",
+      "text": "a BLUE sky above"
+    },
+    {
+      "id": "c",
+      "text": "a blue sky below"
+    }
+  ],
+  "threshold": 0.5
+}
