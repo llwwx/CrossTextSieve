@@ -1,31 +1,52 @@
-# CrossTextSieve
+<div align="center">
+
+<img src="assets/banner.svg" alt="CrossTextSieve · Find exact normalized duplicates and verified shingle overlaps across two datasets." width="100%">
 
 **Find exact normalized duplicates and verified shingle overlaps across two datasets.**
 
-![Actual fixture results](assets/demo.svg)
+<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
 
-[中文说明](README.zh-CN.md) · [Input examples](examples/) · [Tests](tests/) · [License](LICENSE)
+**English** · [简体中文](README.zh-CN.md) · [Actions](https://github.com/llwwx/CrossTextSieve/actions/workflows/ci.yml)
 
-## Why
+[Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
-Train/test text leakage can survive sample-ID auditing. Compare normalized word shingles exactly across two bounded collections, retaining the matching IDs and similarity.
+</div>
+
+## Why CrossTextSieve?
+
+- Full-width characters hide a copy.
+- Case changes evade literal matching.
+- A partial overlap survives an exact check.
+
+<img src="assets/concept.svg" alt="Compare clean and flagged examples · pairs_flagged" width="100%">
 
 ## Quick start
 
-Python 3.11+, no runtime dependencies, GPU, API keys, or network calls.
+Run the script directly from the checkout with **Python 3.11+**. The runtime uses only the standard library.
 
 ```bash
+python crosstextsieve.py examples/clean.json
 python -m pip install .
-crosstextsieve examples/clean.json
-crosstextsieve examples/flagged.json --json
+crosstextsieve examples/clean.json --json
 ```
 
-Or run without installing: `python crosstextsieve.py examples/clean.json`.
+The next command intentionally exits with code 1. Inspect the report to see why the example needs review.
 
-## Input contract
+```bash
+crosstextsieve examples/flagged.json
+```
 
-left,right: unique id and text per side, shingle_size 1–8 and threshold in (0,1]. Normalization uses Unicode NFKC and casefold, then word tokenization. Max 250k cross-pairs and 2M tokens. See [clean](examples/clean.json) and [flagged](examples/flagged.json).
-The analysis API returns a JSON-serializable report with `schema_version`, `ok`, `summary`, and `details`.
+<img src="assets/demo.svg" alt="CrossTextSieve terminal output for both fixtures, exit codes 0 and 1" width="100%">
+
+## How it works
+
+Train/test text leakage can survive sample-ID auditing. Compare normalized word shingles exactly across two bounded collections, retaining the matching IDs and similarity.
+
+## Integration
+
+### A single change that triggers review
+
+Modify the passing example in memory. The original file stays intact.
 
 ```python
 import json
@@ -33,50 +54,94 @@ from pathlib import Path
 from crosstextsieve import analyze
 
 path = Path("examples/clean.json")
-result = analyze(json.loads(path.read_text(encoding="utf-8")), path.parent)
-print(result["summary"])
+payload = json.loads(path.read_text(encoding="utf-8"))
+assert analyze(payload, path.parent)["ok"]
+payload["right"][0]["text"] = "blue sky above"
+report = analyze(payload, path.parent)
+assert not report["ok"]
+print(report["summary"])
 ```
 
-## Real outputs (synthetic inputs)
+Expected summary
 
-### Clean fixture
+```json
+{
+  "left": 1,
+  "right": 1,
+  "pairs_flagged": 1,
+  "exact_normalized": 1
+}
+```
+
+### CI check
+
+After installation, use a passing fixture for the job and save the JSON for inspection. Replace the path with your input to enforce the same check.
+
+```bash
+crosstextsieve examples/clean.json --json > report.json
+```
+
+## Input and output
+
+left,right: unique id and text per side, shingle_size 1–8 and threshold in (0,1]. Normalization uses Unicode NFKC and casefold, then word tokenization. Max 250k cross-pairs and 2M tokens.
+
+The table describes [clean.json](examples/clean.json) and [flagged.json](examples/flagged.json). Counts in parentheses give collection sizes. A dash marks an omitted field.
+
+| Input field | clean | flagged |
+| --- | --- | --- |
+| `left` | array (1) | array (1) |
+| `right` | array (1) | array (2) |
+| `threshold` | `0.5` | `0.5` |
+
+The report contains `schema_version`, a boolean `ok`, measures in `summary` and supporting evidence in `details`.
+
+| Summary field | clean | flagged |
+| --- | --- | --- |
+| `left` | `1` | `1` |
+| `right` | `1` | `2` |
+| `pairs_flagged` | `0` | `2` |
+| `exact_normalized` | `0` | `1` |
+
+[clean.report.json](examples/clean.report.json) · [flagged.report.json](examples/flagged.report.json)
+
+## CLI reference
 
 ```text
-left: 1
-right: 1
-pairs_flagged: 0
-exact_normalized: 0
-exit: 0
-```
-### Flagged fixture
-
-```text
-left: 1
-right: 2
-pairs_flagged: 2
-exact_normalized: 1
-exit: 1
+crosstextsieve [-h] [--version] [--json] input
 ```
 
+Use `--json` for structured output, `--version` for the installed version and `-h` for help.
 
-Exit codes: **0** means policy passed, **1** means valid input flagged a policy failure, **2** means invalid input.
-Use `--json` for automation; reports are also committed in `examples/`.
+| Exit | Meaning |
+| ---: | --- |
+| 0 | The input passed the configured check. |
+| 1 | A valid input needs review. Inspect `details`. |
+| 2 | Usage or input error. Read stderr before retrying. |
+
+## Scope and limits
+
+Exact bounded Jaccard comparison is not a scalable LSH/embedding deduplicator. It cannot detect semantic paraphrases without shared shingles.
 
 ## Related projects
 
 [text-dedup](https://github.com/ChenghaoMou/text-dedup). Text-dedup scales near-duplicate discovery using MinHash and LSH. This tool uses a bounded exact cross-collection Jaccard audit; it never removes data.
 
-## Limits
-
-Exact bounded Jaccard comparison is not a scalable LSH/embedding deduplicator. It cannot detect semantic paraphrases without shared shingles.
-
 ## Development
 
+The [workflow](.github/workflows/ci.yml) checks Python 3.11 and 3.12 on Linux, Windows and macOS. In a fresh environment, run these commands from the repository root in Bash.
+
 ```bash
-python -m unittest discover -s tests -v
-python -m pip install build
+python -m pip install build "ruff==0.17.8"
+ruff check .
+ruff format --check .
 python -m build
+python -m pip install dist/*.whl
+python -m unittest discover -s tests -v
+python tools/check_release.py
 ```
 
-The workflow tests Linux, Windows, and macOS after installing a built wheel. See [CONTRIBUTING](CONTRIBUTING.md).
-No remote services or physical devices are required. Licensed 0BSD.
+[Tests](tests/) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+## License
+
+[Zero-Clause BSD (0BSD)](LICENSE)
