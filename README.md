@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="CrossTextSieve · Find exact normalized duplicates and verified shingle overlaps across two datasets." width="100%">
+<img src="assets/banner.svg" alt="CrossTextSieve · Three overlapping bigrams shared by two Chinese passages" width="100%">
 
-**Find exact normalized duplicates and verified shingle overlaps across two datasets.**
-
-<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
+**Find copied passages across dataset splits, including short Chinese excerpts embedded in longer records.**
 
 **English** · [简体中文](README.zh-CN.md) · [Actions](https://github.com/llwwx/CrossTextSieve/actions/workflows/ci.yml)
 
 [Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
 </div>
+
+A long training record can reuse an entire test phrase and still score below a similarity cutoff. Review the matching shingles before deciding whether to exclude a record.
 
 ## One minute · Find a short passage inside a longer record
 
@@ -37,13 +37,17 @@ python crosstextsieve.py examples/embedded_excerpt.json --json
 
 Set `min_containment` in (0,1] to flag either directional fraction in addition to the usual Jaccard test. Fractions use distinct shingles, so order across shingles and repeated counts are lost. Character mode joins normalized word runs before splitting Unicode code points, including across punctuation and spaces. Default `word` keeps word shingles. Very short strings use a single whole-string shingle.
 
+<img src="assets/demo.svg" alt="embedded_excerpt.json · CrossTextSieve terminal output and exit 1" width="100%">
+
 ## Why CrossTextSieve?
 
 - Full-width characters hide a copy.
 - Case changes evade literal matching.
 - A partial overlap survives an exact check.
 
-<img src="assets/concept.svg" alt="Compare clean and flagged examples · pairs_flagged" width="100%">
+<img src="assets/concept.svg" alt="Three overlapping bigrams shared by two Chinese passages" width="100%">
+
+The shorter passage contributes three distinct bigrams. **All three occur in the longer passage**, which has nine. Containment can trigger review even though Jaccard falls below 0.8.
 
 ## Quick start
 
@@ -60,8 +64,6 @@ The next command intentionally exits with code 1. Inspect the report to see why 
 ```bash
 crosstextsieve examples/flagged.json
 ```
-
-<img src="assets/demo.svg" alt="CrossTextSieve terminal output for both fixtures, exit codes 0 and 1" width="100%">
 
 ## How it works
 
@@ -152,6 +154,8 @@ The exact comparison is intended for bounded collections. It cannot detect parap
 [text-dedup](https://github.com/ChenghaoMou/text-dedup) uses methods including MinHash and LSH to find near duplicates at scale. CrossTextSieve reports exact cross-collection overlap and leaves all records intact.
 
 ## Development
+
+<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
 
 The [workflow](.github/workflows/ci.yml) checks Python 3.11 and 3.12 on Linux, Windows and macOS. In a fresh environment, run these commands from the repository root in Bash.
 

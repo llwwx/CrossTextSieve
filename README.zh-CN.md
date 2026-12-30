@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="assets/banner.zh-CN.svg" alt="CrossTextSieve · 跨集合精确归一化文本和有限规模 Jaccard 近重复" width="100%">
+<img src="assets/banner.zh-CN.svg" alt="CrossTextSieve · 两段中文文本共有三个重叠的双字符片段" width="100%">
 
-**跨集合精确归一化文本和有限规模 Jaccard 近重复**
-
-<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
+**筛出数据集分区之间重复的文本，识别被长记录包裹的短中文片段。**
 
 [English](README.md) · **简体中文** · [持续集成](https://github.com/llwwx/CrossTextSieve/actions/workflows/ci.yml)
 
 [快速开始](#快速开始) · [集成示例](#集成示例) · [输入与输出](#输入与输出) · [命令行参考](#命令行参考) · [开发验证](#开发验证)
 
 </div>
+
+训练记录较长时，即使完整复用测试短语，相似度也可能低于阈值。可先核对重合的字符片段，再决定是否排除记录。
 
 ## 一分钟上手 · 短文本被长记录包裹时也能发现
 
@@ -37,13 +37,17 @@ python crosstextsieve.py examples/embedded_excerpt.json --json
 
 将 `min_containment` 设为 (0,1] 内的值，任一方向的包含率达标或原 Jaccard 达标即标记。按切片集合计数，忽略切片间顺序和重复次数。字符模式拼接规范化后的词串，再按 Unicode 码点切分，因此切片可跨标点和空白。默认 `word` 按词处理。短于切片长度时使用完整字符串作为唯一切片。
 
+<img src="assets/demo.zh-CN.svg" alt="embedded_excerpt.json 的终端结果及退出码 1" width="100%">
+
 ## 为什么用 CrossTextSieve
 
 - 全角字符掩盖复制。
 - 大小写变化绕过逐字比较。
 - 部分重叠无法通过完全匹配发现。
 
-<img src="assets/concept.zh-CN.svg" alt="通过与复核样例的字段对照 · pairs_flagged" width="100%">
+<img src="assets/concept.zh-CN.svg" alt="两段中文文本共有三个重叠的双字符片段" width="100%">
+
+短文本有三种双字符片段，长文本有九种。**三种短文本片段全部重合**，因此即便 Jaccard 低于 0.8，包含率也能触发复核。
 
 ## 快速开始
 
@@ -60,8 +64,6 @@ crosstextsieve examples/clean.json --json
 ```bash
 crosstextsieve examples/flagged.json
 ```
-
-<img src="assets/demo.zh-CN.svg" alt="CrossTextSieve 两组示例的终端输出及退出码 0 和 1" width="100%">
 
 ## 工作原理
 
@@ -152,6 +154,8 @@ crosstextsieve [-h] [--version] [--json] input
 [text-dedup](https://github.com/ChenghaoMou/text-dedup) 使用 MinHash、LSH 等方法大规模查找近重复文本。CrossTextSieve 精确报告跨集合的重合情况，保留所有原始记录。
 
 ## 开发验证
+
+<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
 
 仓库的[工作流](.github/workflows/ci.yml)覆盖 Linux、Windows、macOS 和 Python 3.11、3.12。可在干净的环境中从仓库根目录用 Bash 复核。
 
