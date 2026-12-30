@@ -65,7 +65,7 @@ crosstextsieve examples/flagged.json
 
 ## 工作原理
 
-left 与 right 每侧使用唯一 id 和 text。先做 NFKC 和大小写折叠，再按词片段计算 Jaccard。shingle_size 取 1 到 8，threshold 大于 0 且不超过 1。
+先做 Unicode NFKC 规范化和大小写折叠，再提取连续的单词字符。用相邻单元构成片段集合，逐对比较左右两侧的文本。Jaccard 相似度为交集大小除以并集大小。报告统计全部匹配，并保留前 1,000 对的双方 ID 和分数。
 
 ## 集成示例
 
@@ -108,7 +108,7 @@ crosstextsieve examples/clean.json --json > report.json
 
 ## 输入与输出
 
-输入为 UTF-8 JSON 对象。各字段的约束见上方工作原理。
+`left` 与 `right` 的每条记录都需要本侧唯一的非空字符串 `id`，以及规范化后至少还有一个单元的字符串 `text`。`shingle_size` 取 1 至 8，默认 2。`threshold` 取 (0, 1]，默认 0.8。左右交叉组合最多 250,000 对，两侧合计不超过 2,000,000 个单元。
 
 下表列出 [clean.json](examples/clean.json) 和 [flagged.json](examples/flagged.json) 的字段。括号内为集合大小，横线表示该样例未提供此字段。
 
@@ -145,7 +145,11 @@ crosstextsieve [-h] [--version] [--json] input
 
 ## 适用范围与限制
 
-最多比较 25 万对，不识别缺乏共同片段的改写。
+精确比较适用于规模受限的集合。没有共享片段的改写无法检出，工具也不使用嵌入向量推断语义相似性。
+
+## 相关项目
+
+[text-dedup](https://github.com/ChenghaoMou/text-dedup) 使用 MinHash、LSH 等方法大规模查找近重复文本。CrossTextSieve 精确报告跨集合的重合情况，保留所有原始记录。
 
 ## 开发验证
 

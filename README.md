@@ -65,7 +65,7 @@ crosstextsieve examples/flagged.json
 
 ## How it works
 
-Train/test text leakage can survive sample-ID auditing. Compare normalized word shingles exactly across two bounded collections, retaining the matching IDs and similarity.
+Apply Unicode NFKC normalization and case folding, then extract word runs. Build sets of consecutive units and compare every cross-collection pair. Jaccard similarity divides the number of shared shingles by the size of their union. The report counts all matches and keeps both IDs and scores for the first 1,000.
 
 ## Integration
 
@@ -108,7 +108,7 @@ crosstextsieve examples/clean.json --json > report.json
 
 ## Input and output
 
-left,right: unique id and text per side, shingle_size 1–8 and threshold in (0,1]. Normalization uses Unicode NFKC and casefold, then word tokenization. Max 250k cross-pairs and 2M tokens.
+Each `left` and `right` record needs a nonempty string `id` unique on its side and a `text` string with at least one normalized unit. Set `shingle_size` from 1 to 8 (default 2) and `threshold` in (0, 1] (default 0.8). The limits are 250,000 cross-pairs and 2,000,000 units across both collections combined.
 
 The table describes [clean.json](examples/clean.json) and [flagged.json](examples/flagged.json). Counts in parentheses give collection sizes. A dash marks an omitted field.
 
@@ -145,11 +145,11 @@ Use `--json` for structured output, `--version` for the installed version and `-
 
 ## Scope and limits
 
-Exact bounded Jaccard comparison is not a scalable LSH/embedding deduplicator. It cannot detect semantic paraphrases without shared shingles.
+The exact comparison is intended for bounded collections. It cannot detect paraphrases without shared shingles or infer semantic similarity from embeddings.
 
 ## Related projects
 
-[text-dedup](https://github.com/ChenghaoMou/text-dedup). Text-dedup scales near-duplicate discovery using MinHash and LSH. This tool uses a bounded exact cross-collection Jaccard audit; it never removes data.
+[text-dedup](https://github.com/ChenghaoMou/text-dedup) uses methods including MinHash and LSH to find near duplicates at scale. CrossTextSieve reports exact cross-collection overlap and leaves all records intact.
 
 ## Development
 
