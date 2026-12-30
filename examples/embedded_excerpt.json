@@ -1,0 +1,18 @@
+{
+  "left": [
+    {
+      "id": "test",
+      "text": "城市绿地"
+    }
+  ],
+  "right": [
+    {
+      "id": "train",
+      "text": "长期监测城市绿地变化"
+    }
+  ],
+  "unit": "character",
+  "shingle_size": 2,
+  "threshold": 0.8,
+  "min_containment": 1
+}

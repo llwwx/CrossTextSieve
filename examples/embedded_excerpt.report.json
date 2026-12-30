@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "ok": false,
+  "summary": {
+    "left": 1,
+    "right": 1,
+    "pairs_flagged": 1,
+    "exact_normalized": 0
+  },
+  "details": {
+    "matches": [
+      {
+        "left": "test",
+        "right": "train",
+        "similarity": 0.3333333333333333,
+        "exact_normalized": false,
+        "left_contained": 1.0,
+        "right_contained": 0.3333333333333333
+      }
+    ],
+    "details_truncated": false
+  }
+}

@@ -1,4 +1,4 @@
-"""Local-first project analysis and CLI."""
+"""Find exact normalized duplicates and verified shingle overlaps across two datasets."""
 
 from __future__ import annotations
 
@@ -51,10 +51,29 @@ PROJECT = "CrossTextSieve"
 TAGLINE = "Find exact normalized duplicates and verified shingle overlaps across two datasets."
 
 
-def analyze(data, base_dir):
+def _units(text, unit):
     import re
     import unicodedata
 
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    words = re.findall(r"\w+", normalized)
+    return tuple("".join(words)) if unit == "character" else tuple(words)
+
+
+def _overlap(left, right):
+    """One intersection suffices for symmetric and directional overlap."""
+    shared = len(left & right)
+    jaccard = shared / (len(left) + len(right) - shared)
+    return jaccard, shared / len(left), shared / len(right)
+
+
+def analyze(data, base_dir):
+    unit = data.get("unit", "word")
+    if unit not in ("word", "character"):
+        raise ValueError("unit must be word or character")
+    containment = num(data["min_containment"]) if "min_containment" in data else None
+    if containment is not None and not 0 < containment <= 1:
+        raise ValueError("min_containment must be in (0,1]")
     size = integer(data.get("shingle_size", 2), 1, 8)
     threshold = num(data.get("threshold", 0.8))
     if not 0 < threshold <= 1:
@@ -71,7 +90,7 @@ def analyze(data, base_dir):
             if not isinstance(k, str) or not k or k in seen or not isinstance(s, str):
                 raise ValueError("invalid row")
             seen.add(k)
-            words = tuple(re.findall(r"\w+", unicodedata.normalize("NFKC", s).casefold()))
+            words = _units(s, unit)
             if not words:
                 raise ValueError("empty normalized text")
             tokens_total += len(words)
@@ -95,14 +114,19 @@ def analyze(data, base_dir):
     for a, aw, as_ in left:
         for b, bw, bs in right:
             same = aw == bw
-            sim = len(as_ & bs) / len(as_ | bs)
-            if same or sim >= threshold:
+            sim, left_fraction, right_fraction = _overlap(as_, bs)
+            captured = containment is not None and max(left_fraction, right_fraction) >= containment
+            if same or sim >= threshold or captured:
                 count += 1
                 exact += int(same)
                 if len(matches) < 1000:
                     matches.append(
                         {"left": a, "right": b, "similarity": sim, "exact_normalized": same}
                     )
+                    if containment is not None:
+                        matches[-1].update(
+                            left_contained=left_fraction, right_contained=right_fraction
+                        )
     return report(
         count == 0,
         {"left": len(left), "right": len(right), "pairs_flagged": count, "exact_normalized": exact},
@@ -126,7 +150,7 @@ def main(argv=None):
             raise ValueError("input must be JSON object")
         result = analyze(data, ns.input.parent)
         rendered = json.dumps(result, ensure_ascii=True, allow_nan=False, indent=2)
-    except (ValueError, KeyError, TypeError, OverflowError, OSError) as exc:
+    except (ValueError, KeyError, TypeError, OverflowError, OSError, RecursionError) as exc:
         print(f"input error: {exc}", file=sys.stderr)
         return 2
     if ns.json:

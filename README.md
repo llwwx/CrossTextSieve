@@ -12,6 +12,31 @@
 
 </div>
 
+## One minute · Find a short passage inside a longer record
+
+The test phrase `城市绿地` appears in `长期监测城市绿地变化`. With `"unit":"character"` and two-character shingles, every test shingle is present, while Jaccard is only one third.
+
+Run from the checkout with Python 3.11+. No install needed.
+
+```bash
+python crosstextsieve.py examples/embedded_excerpt.json --json
+```
+
+[Input](examples/embedded_excerpt.json) · [Full report](examples/embedded_excerpt.report.json) · Exit `1` · `details.matches[0]`
+
+```json
+{
+  "left": "test",
+  "right": "train",
+  "similarity": 0.3333333333333333,
+  "exact_normalized": false,
+  "left_contained": 1.0,
+  "right_contained": 0.3333333333333333
+}
+```
+
+Set `min_containment` in (0,1] to flag either directional fraction in addition to the usual Jaccard test. Fractions use distinct shingles, so order across shingles and repeated counts are lost. Character mode joins normalized word runs before splitting Unicode code points, including across punctuation and spaces. Default `word` keeps word shingles. Very short strings use a single whole-string shingle.
+
 ## Why CrossTextSieve?
 
 - Full-width characters hide a copy.

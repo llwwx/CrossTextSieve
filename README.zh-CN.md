@@ -12,6 +12,31 @@
 
 </div>
 
+## 一分钟上手 · 短文本被长记录包裹时也能发现
+
+测试短语 `城市绿地` 出现在训练记录 `长期监测城市绿地变化` 中。用 `"unit":"character"` 生成二字符切片，测试侧切片全部被覆盖，而 Jaccard 只有三分之一。
+
+在仓库根目录使用 Python 3.11+，无需安装。
+
+```bash
+python crosstextsieve.py examples/embedded_excerpt.json --json
+```
+
+[完整输入](examples/embedded_excerpt.json) · [完整报告](examples/embedded_excerpt.report.json) · 退出码 `1` · `details.matches[0]`
+
+```json
+{
+  "left": "test",
+  "right": "train",
+  "similarity": 0.3333333333333333,
+  "exact_normalized": false,
+  "left_contained": 1.0,
+  "right_contained": 0.3333333333333333
+}
+```
+
+将 `min_containment` 设为 (0,1] 内的值，任一方向的包含率达标或原 Jaccard 达标即标记。按切片集合计数，忽略切片间顺序和重复次数。字符模式拼接规范化后的词串，再按 Unicode 码点切分，因此切片可跨标点和空白。默认 `word` 按词处理。短于切片长度时使用完整字符串作为唯一切片。
+
 ## 为什么用 CrossTextSieve
 
 - 全角字符掩盖复制。
